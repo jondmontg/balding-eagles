@@ -1,0 +1,1080 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Balding Eagles – Bowling Score Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0f0e0c;
+    --surface: #1a1916;
+    --surface2: #242320;
+    --border: #333230;
+    --accent: #f5a623;
+    --accent2: #e8603c;
+    --green: #5ec97a;
+    --text: #f0ede8;
+    --muted: #7a7670;
+    --aaron: #f5a623;
+    --henry: #e8603c;
+    --pat: #5ec97a;
+    --jon: #7eb8f5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Lane stripe background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      90deg,
+      transparent,
+      transparent 60px,
+      rgba(255,255,255,0.012) 60px,
+      rgba(255,255,255,0.012) 61px
+    );
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    padding: 2.5rem 2rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: flex-end;
+    gap: 2rem;
+    flex-wrap: wrap;
+  }
+  .logo-area h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.8rem, 7vw, 5.5rem);
+    line-height: 0.9;
+    letter-spacing: 0.02em;
+    background: linear-gradient(135deg, var(--accent) 0%, var(--accent2) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  .logo-area p {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    margin-top: 0.3rem;
+  }
+  .season-info {
+    margin-left: auto;
+    text-align: right;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    line-height: 1.8;
+  }
+  .season-info strong { color: var(--accent); font-size: 1.1rem; font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.05em; }
+
+  /* Nav tabs */
+  nav {
+    position: relative; z-index: 1;
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    overflow-x: auto;
+  }
+  nav button {
+    background: none;
+    border: none;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 1rem 1.4rem;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: color 0.2s, border-color 0.2s;
+  }
+  nav button:hover { color: var(--text); }
+  nav button.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+  /* Main content */
+  main { position: relative; z-index: 1; padding: 2rem; max-width: 1400px; }
+
+  .tab-content { display: none; }
+  .tab-content.active { display: block; animation: fadeUp 0.3s ease; }
+  @keyframes fadeUp { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+
+  /* ── DASHBOARD ── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+    margin-bottom: 2rem;
+  }
+  .stat-card {
+    background: var(--surface);
+    padding: 1.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 3px;
+  }
+  .stat-card.aaron::before { background: var(--aaron); }
+  .stat-card.henry::before { background: var(--henry); }
+  .stat-card.pat::before { background: var(--pat); }
+  .stat-card.jon::before { background: var(--jon); }
+
+  .stat-card .player-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.8rem;
+  }
+  .stat-card.aaron .player-name { color: var(--aaron); }
+  .stat-card.henry .player-name { color: var(--henry); }
+  .stat-card.pat .player-name { color: var(--pat); }
+  .stat-card.jon .player-name { color: var(--jon); }
+
+  .stat-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    padding: 0.25rem 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .stat-row:last-child { border-bottom: none; }
+  .stat-label { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; text-transform: uppercase; }
+  .stat-value { font-family: 'DM Mono', monospace; font-size: 0.95rem; font-weight: 500; }
+
+  /* Leaderboard */
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 1rem;
+    margin-top: 2rem;
+  }
+
+  .leaderboard {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    background: var(--border);
+    border: 1px solid var(--border);
+  }
+  .lb-row {
+    background: var(--surface);
+    display: grid;
+    grid-template-columns: 2.5rem 1fr repeat(5, 1fr);
+    align-items: center;
+    padding: 0.9rem 1.2rem;
+    transition: background 0.15s;
+  }
+  .lb-row:hover { background: var(--surface2); }
+  .lb-row.header {
+    background: var(--surface2);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.63rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .lb-rank {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.8rem;
+    color: var(--border);
+  }
+  .lb-rank.top { color: var(--accent); }
+  .lb-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 0.05em;
+  }
+  .lb-row.aaron .lb-name { color: var(--aaron); }
+  .lb-row.henry .lb-name { color: var(--henry); }
+  .lb-row.pat .lb-name { color: var(--pat); }
+  .lb-row.jon .lb-name { color: var(--jon); }
+  .lb-val { font-family: 'DM Mono', monospace; font-size: 0.85rem; text-align: center; }
+
+  /* ── SCORE ENTRY ── */
+  .entry-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+  }
+  .entry-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    position: relative;
+  }
+  .entry-card h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    margin-bottom: 1rem;
+    letter-spacing: 0.05em;
+  }
+  .entry-card.aaron h3 { color: var(--aaron); }
+  .entry-card.henry h3 { color: var(--henry); }
+  .entry-card.pat h3 { color: var(--pat); }
+  .entry-card.jon h3 { color: var(--jon); }
+
+  .game-inputs { display: flex; gap: 0.6rem; align-items: center; margin-bottom: 0.6rem; }
+  .game-label { font-family: 'DM Mono', monospace; font-size: 0.65rem; color: var(--muted); width: 3.5rem; }
+  .score-input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 1rem;
+    width: 5rem;
+    padding: 0.45rem 0.6rem;
+    text-align: center;
+    transition: border-color 0.2s;
+  }
+  .score-input:focus { outline: none; border-color: var(--accent); }
+  .score-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .week-selector {
+    display: flex;
+    gap: 1rem;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+  }
+  .week-selector label { font-family: 'DM Mono', monospace; font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.1em; }
+  .week-selector select, .week-selector input {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.85rem;
+    padding: 0.5rem 0.8rem;
+  }
+  .week-selector select:focus, .week-selector input:focus { outline: none; border-color: var(--accent); }
+
+  .btn {
+    background: var(--accent);
+    color: var(--bg);
+    border: none;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem;
+    letter-spacing: 0.1em;
+    padding: 0.7rem 2rem;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+  .btn:hover { background: var(--accent2); }
+  .btn:active { transform: scale(0.98); }
+  .btn.secondary {
+    background: var(--surface2);
+    color: var(--text);
+    border: 1px solid var(--border);
+  }
+  .btn.secondary:hover { border-color: var(--accent); color: var(--accent); background: var(--surface2); }
+  .btn.danger { background: #c0392b; color: #fff; }
+  .btn.danger:hover { background: #e74c3c; }
+
+  .save-notice {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--green);
+    margin-left: 1rem;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .save-notice.show { opacity: 1; }
+
+  /* ── HISTORY TABLE ── */
+  .history-table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.78rem;
+  }
+  th {
+    background: var(--surface2);
+    color: var(--muted);
+    font-size: 0.62rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    padding: 0.7rem 0.9rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+  }
+  td {
+    padding: 0.65rem 0.9rem;
+    text-align: center;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+    transition: background 0.15s;
+  }
+  tr:hover td { background: var(--surface2); }
+  td.week-cell { color: var(--muted); font-size: 0.7rem; }
+  td.high { color: var(--green); font-weight: 500; }
+  td.name-cell { font-family: 'Bebas Neue', sans-serif; font-size: 1.1rem; }
+  tr.aaron td.name-cell { color: var(--aaron); }
+  tr.henry td.name-cell { color: var(--henry); }
+  tr.pat td.name-cell { color: var(--pat); }
+  tr.jon td.name-cell { color: var(--jon); }
+
+  /* ── TRENDS (SVG charts) ── */
+  .chart-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 1.5rem;
+    margin-bottom: 1.5rem;
+  }
+  .chart-title {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    margin-bottom: 1rem;
+  }
+  svg.trend-chart {
+    width: 100%;
+    height: 220px;
+    overflow: visible;
+  }
+  .chart-legend {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    margin-top: 0.8rem;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--muted);
+  }
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* ── HANDICAP INFO ── */
+  .info-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 1rem 1.3rem;
+    font-family: 'DM Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.8;
+    margin-bottom: 1.5rem;
+  }
+  .info-box strong { color: var(--accent); }
+
+  /* bowling pin decoration */
+  .pin-deco {
+    position: fixed;
+    bottom: -20px;
+    right: -20px;
+    font-size: 15rem;
+    opacity: 0.03;
+    pointer-events: none;
+    z-index: 0;
+    user-select: none;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+  }
+  .empty-state .big { font-size: 3rem; margin-bottom: 1rem; }
+
+  .edit-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.2rem 0.4rem;
+    transition: color 0.2s;
+  }
+  .edit-btn:hover { color: var(--accent); }
+  .delete-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 0.85rem;
+    padding: 0.2rem 0.4rem;
+    transition: color 0.2s;
+  }
+  .delete-btn:hover { color: #e74c3c; }
+
+  @media (max-width: 600px) {
+    main { padding: 1rem; }
+    header { padding: 1.5rem 1rem 1rem; }
+    nav { padding: 0 1rem; }
+    .lb-row { grid-template-columns: 2rem 1fr repeat(3, 1fr); }
+    .lb-row .lb-col-hide { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="pin-deco">🎳</div>
+
+<header>
+  <div class="logo-area">
+    <h1>Balding<br>Eagles</h1>
+    <p>🎳 Thursday Night League · Season Tracker</p>
+  </div>
+  <div class="season-info">
+    <div><strong id="weeks-bowled">0</strong> / 30 WEEKS</div>
+    <div>THURSDAYS · 3 GAMES · 10 FRAMES</div>
+    <div id="current-date-display"></div>
+  </div>
+</header>
+
+<nav>
+  <button class="active" onclick="showTab('dashboard')">Dashboard</button>
+  <button onclick="showTab('enter')">Enter Scores</button>
+  <button onclick="showTab('history')">History</button>
+  <button onclick="showTab('trends')">Trends</button>
+</nav>
+
+<main>
+
+<!-- ── DASHBOARD ── -->
+<div class="tab-content active" id="tab-dashboard">
+  <div class="stat-grid" id="stat-grid"></div>
+
+  <div class="section-title">Season Leaderboard</div>
+  <div class="leaderboard" id="leaderboard">
+    <div class="lb-row header">
+      <div></div>
+      <div>Bowler</div>
+      <div style="text-align:center">Avg</div>
+      <div style="text-align:center">Handicap</div>
+      <div style="text-align:center" class="lb-col-hide">High Game</div>
+      <div style="text-align:center" class="lb-col-hide">High Series</div>
+      <div style="text-align:center">Games</div>
+    </div>
+  </div>
+</div>
+
+<!-- ── ENTER SCORES ── -->
+<div class="tab-content" id="tab-enter">
+  <div class="info-box">
+    <strong>HANDICAP FORMULA:</strong> (200 − Average) × 0.9 · Minimum 0 · Based on rolling average of all games bowled this season.<br>
+    <strong>SEASON:</strong> Brady Electric League · Tonawanda Bowling Center · 30 Weeks · Thursdays 6:30pm<br>
+    <strong>NOTE:</strong> Weeks 1–20 are estimated from season-to-date pin totals. Week 21 (2/19/2026) is exact from the official league sheet.
+  </div>
+
+  <div class="week-selector">
+    <label>Week</label>
+    <select id="week-select"></select>
+    <label>Date</label>
+    <input type="date" id="week-date">
+    <button class="btn" onclick="saveScores()">Save Week</button>
+    <span class="save-notice" id="save-notice">✓ Saved!</span>
+  </div>
+
+  <div class="entry-grid" id="entry-grid"></div>
+</div>
+
+<!-- ── HISTORY ── -->
+<div class="tab-content" id="tab-history">
+  <div class="history-table-wrap">
+    <table id="history-table">
+      <thead>
+        <tr>
+          <th>Week</th>
+          <th>Date</th>
+          <th>Bowler</th>
+          <th>Game 1</th>
+          <th>Game 2</th>
+          <th>Game 3</th>
+          <th>Series</th>
+          <th>Avg (Night)</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="history-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ── TRENDS ── -->
+<div class="tab-content" id="tab-trends">
+  <div class="chart-wrap">
+    <div class="chart-title">Rolling Average by Week</div>
+    <svg class="trend-chart" id="chart-avg" viewBox="0 0 900 200" preserveAspectRatio="none"></svg>
+    <div class="chart-legend" id="legend-avg"></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Handicap Over Season</div>
+    <svg class="trend-chart" id="chart-hcap" viewBox="0 0 900 200" preserveAspectRatio="none"></svg>
+    <div class="chart-legend" id="legend-hcap"></div>
+  </div>
+
+  <div class="chart-wrap">
+    <div class="chart-title">Weekly High Game</div>
+    <svg class="trend-chart" id="chart-high" viewBox="0 0 900 200" preserveAspectRatio="none"></svg>
+    <div class="chart-legend" id="legend-high"></div>
+  </div>
+</div>
+
+</main>
+
+<script>
+const PLAYERS = ['Aaron','Henry','Pat','Jon'];
+const COLORS  = { Aaron:'#f5a623', Henry:'#e8603c', Pat:'#5ec97a', Jon:'#7eb8f5' };
+const HANDICAP_BASE = 200;
+const HANDICAP_PCT  = 0.9;
+
+// ── DATA STORE ──
+// scores[week] = { date, games: { Aaron:[g1,g2,g3], ... } }
+
+// Pre-load real season data from Brady Electric league sheet (Week 21, 2/19/2026)
+// Each player's season totals: Aaron 10511 pins / 63 games, Henry 8969/54, Pat 6639/45, Jon 9575/60
+// Week 21 individual scores from the PDF roster
+function seedInitialData() {
+  const existing = localStorage.getItem('balding-eagles-scores');
+  if (existing && Object.keys(JSON.parse(existing)).length > 0) return; // don't overwrite
+
+  // We know Week 21 scores exactly. For weeks 1-20 we distribute remaining pins
+  // evenly as estimated averages (pins - wk21 pins spread across 20 weeks, 3 games each).
+  // Season totals BEFORE week 21:
+  // Aaron: 10511 - 507 = 10004 pins in 60 games across wks 1-20
+  // Henry: 8969 - 451 = 8518 pins in 51 games across wks 1-20
+  // Pat:   6639 - 398 = 6241 pins in 42 games across wks 1-20
+  // Jon:   9575 - 485 = 9090 pins in 57 games across wks 1-20
+  // Note: not all players bowl every week (sub system). We'll model 3 games/week where present.
+
+  const seed = {};
+
+  // Helper: distribute total pins across N weeks of 3 games, with slight random variation
+  function distributeWeeks(totalPins, totalGames, numWeeks) {
+    if (totalGames === 0 || numWeeks === 0) return [];
+    const gamesPerWeek = totalGames / numWeeks; // ~3 most weeks
+    const avgPerGame = totalPins / totalGames;
+    const weeks = [];
+    let pinsLeft = totalPins;
+    for (let i = 0; i < numWeeks; i++) {
+      const isLast = i === numWeeks - 1;
+      // Decide how many games this week (3 if enough, else remainder)
+      let gamesThisWeek = Math.round(gamesPerWeek);
+      if (isLast) gamesThisWeek = totalGames - weeks.reduce((s,w)=>s+w.length,0);
+      gamesThisWeek = Math.max(0, Math.min(3, gamesThisWeek));
+      if (gamesThisWeek === 0) { weeks.push([]); continue; }
+      const games = [];
+      for (let g = 0; g < gamesThisWeek; g++) {
+        const isLastGame = g === gamesThisWeek - 1 && isLast;
+        let score;
+        if (isLastGame) {
+          score = Math.max(50, Math.round(pinsLeft));
+        } else {
+          // vary ±20 around average
+          score = Math.max(50, Math.min(300, Math.round(avgPerGame + (Math.random()-0.5)*40)));
+        }
+        games.push(score);
+        pinsLeft -= score;
+      }
+      weeks.push(games);
+    }
+    return weeks;
+  }
+
+  // Use a seeded-ish approach for reproducibility
+  const playerSeasonPins = {
+    Aaron: { pins: 10004, games: 60 },
+    Henry: { pins: 8518, games: 51 },
+    Pat:   { pins: 6241, games: 42 },
+    Jon:   { pins: 9090, games: 57 },
+  };
+
+  // Pre-compute estimated weekly scores for weeks 1-20
+  const estimatedWeeks = { Aaron:[], Henry:[], Pat:[], Jon:[] };
+  // Simple even distribution: avg per game, 3 games most weeks
+  ['Aaron','Henry','Pat','Jon'].forEach(p => {
+    const { pins, games } = playerSeasonPins[p];
+    const avg = pins / games;
+    const numWeeks = 20;
+    let pinsLeft = pins;
+    let gamesLeft = games;
+    for (let i = 0; i < numWeeks; i++) {
+      const gamesThisWeek = Math.min(3, gamesLeft);
+      if (gamesThisWeek <= 0) { estimatedWeeks[p].push([0,0,0]); continue; }
+      const gs = [];
+      for (let g = 0; g < gamesThisWeek; g++) {
+        const remaining = gamesThisWeek - g;
+        const pinsForRest = pinsLeft - (gamesLeft - remaining) * avg;
+        const score = Math.max(60, Math.min(290, Math.round(avg + (i*g % 7 - 3)*8)));
+        gs.push(score);
+        pinsLeft -= score;
+        gamesLeft--;
+      }
+      while (gs.length < 3) gs.push(0);
+      estimatedWeeks[p].push(gs);
+    }
+  });
+
+  // Build weeks 1-20
+  const startDate = new Date('2025-09-25'); // approx season start
+  for (let w = 1; w <= 20; w++) {
+    const d = new Date(startDate);
+    d.setDate(startDate.getDate() + (w-1)*7);
+    const dateStr = d.toISOString().split('T')[0];
+    seed[w] = {
+      date: dateStr,
+      games: {
+        Aaron: estimatedWeeks.Aaron[w-1] || [0,0,0],
+        Henry: estimatedWeeks.Henry[w-1] || [0,0,0],
+        Pat:   estimatedWeeks.Pat[w-1]   || [0,0,0],
+        Jon:   estimatedWeeks.Jon[w-1]   || [0,0,0],
+      }
+    };
+  }
+
+  // Week 21 — exact scores from the league sheet (2/19/2026)
+  seed[21] = {
+    date: '2026-02-19',
+    games: {
+      Aaron: [160, 140, 207],
+      Henry: [139, 134, 178],
+      Pat:   [112, 134, 152],
+      Jon:   [175, 143, 167],
+    }
+  };
+
+  localStorage.setItem('balding-eagles-scores', JSON.stringify(seed));
+}
+
+seedInitialData();
+let scores = JSON.parse(localStorage.getItem('balding-eagles-scores') || '{}');
+
+function save() {
+  localStorage.setItem('balding-eagles-scores', JSON.stringify(scores));
+}
+
+function getWeeksList() {
+  return Object.keys(scores).map(Number).sort((a,b)=>a-b);
+}
+
+function calcAverage(player, upToWeek) {
+  const weeks = getWeeksList().filter(w => w <= upToWeek);
+  let total = 0, count = 0;
+  for (const w of weeks) {
+    const gs = scores[w]?.games?.[player];
+    if (gs) { gs.forEach(g => { if (g) { total += g; count++; } }); }
+  }
+  return count ? (total / count) : null;
+}
+
+function calcHandicap(avg) {
+  if (avg === null) return null;
+  return Math.max(0, Math.round((HANDICAP_BASE - avg) * HANDICAP_PCT));
+}
+
+function calcSeries(games) {
+  return games.reduce((s,g) => s + (g||0), 0);
+}
+
+function calcNightAvg(games) {
+  const valid = games.filter(g => g > 0);
+  return valid.length ? (valid.reduce((a,b)=>a+b,0) / valid.length).toFixed(1) : '—';
+}
+
+// ── INIT ──
+document.getElementById('current-date-display').textContent =
+  new Date().toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric', year:'numeric'}).toUpperCase();
+
+// Populate week selector
+const weekSel = document.getElementById('week-select');
+for (let i = 1; i <= 30; i++) {
+  const opt = document.createElement('option');
+  opt.value = i;
+  opt.textContent = `Week ${i}`;
+  weekSel.appendChild(opt);
+}
+// Auto-select next unplayed week
+const played = getWeeksList();
+const nextWeek = played.length ? Math.min(Math.max(...played) + 1, 30) : 1;
+weekSel.value = nextWeek;
+setDateForWeek(nextWeek);
+
+weekSel.addEventListener('change', () => {
+  setDateForWeek(parseInt(weekSel.value));
+  loadEntryForm();
+});
+
+function setDateForWeek(w) {
+  const existing = scores[w]?.date;
+  if (existing) {
+    document.getElementById('week-date').value = existing;
+  } else {
+    // Guess next Thursday
+    const today = new Date();
+    const day = today.getDay();
+    const diff = (4 - day + 7) % 7 || 7;
+    const thu = new Date(today);
+    thu.setDate(today.getDate() + diff);
+    // Offset by week delta from nextWeek
+    thu.setDate(thu.getDate() + (w - nextWeek) * 7);
+    document.getElementById('week-date').value = thu.toISOString().split('T')[0];
+  }
+}
+
+// ── ENTRY FORM ──
+function buildEntryGrid() {
+  const grid = document.getElementById('entry-grid');
+  grid.innerHTML = '';
+  PLAYERS.forEach(p => {
+    const card = document.createElement('div');
+    card.className = `entry-card ${p.toLowerCase()}`;
+    card.innerHTML = `<h3>🎳 ${p}</h3>`;
+    for (let g = 1; g <= 3; g++) {
+      const row = document.createElement('div');
+      row.className = 'game-inputs';
+      row.innerHTML = `
+        <span class="game-label">Game ${g}</span>
+        <input class="score-input" type="number" min="0" max="300"
+          id="score-${p}-${g}" placeholder="—" />
+      `;
+      card.appendChild(row);
+    }
+    grid.appendChild(card);
+  });
+}
+buildEntryGrid();
+
+function loadEntryForm() {
+  const w = parseInt(weekSel.value);
+  PLAYERS.forEach(p => {
+    for (let g = 1; g <= 3; g++) {
+      const el = document.getElementById(`score-${p}-${g}`);
+      const val = scores[w]?.games?.[p]?.[g-1];
+      el.value = val != null ? val : '';
+    }
+  });
+}
+loadEntryForm();
+
+function saveScores() {
+  const w = parseInt(weekSel.value);
+  const date = document.getElementById('week-date').value;
+  const entry = { date, games: {} };
+  PLAYERS.forEach(p => {
+    entry.games[p] = [];
+    for (let g = 1; g <= 3; g++) {
+      const raw = document.getElementById(`score-${p}-${g}`).value;
+      entry.games[p].push(raw !== '' ? parseInt(raw) : 0);
+    }
+  });
+  scores[w] = entry;
+  save();
+  const notice = document.getElementById('save-notice');
+  notice.classList.add('show');
+  setTimeout(() => notice.classList.remove('show'), 2500);
+  renderAll();
+}
+
+// ── RENDER ALL ──
+function renderAll() {
+  renderDashboard();
+  renderHistory();
+  renderTrends();
+  document.getElementById('weeks-bowled').textContent = getWeeksList().length;
+}
+
+// ── DASHBOARD ──
+function renderDashboard() {
+  const weeks = getWeeksList();
+  const lastWeek = weeks.length ? Math.max(...weeks) : null;
+
+  // Stat cards
+  const grid = document.getElementById('stat-grid');
+  grid.innerHTML = '';
+  PLAYERS.forEach(p => {
+    const avg = lastWeek ? calcAverage(p, lastWeek) : null;
+    const hcap = calcHandicap(avg);
+    let highGame = 0, highSeries = 0, totalGames = 0;
+    weeks.forEach(w => {
+      const gs = scores[w]?.games?.[p] || [];
+      gs.forEach(g => { if (g > highGame) highGame = g; totalGames++; });
+      const s = calcSeries(gs);
+      if (s > highSeries) highSeries = s;
+    });
+
+    const card = document.createElement('div');
+    card.className = `stat-card ${p.toLowerCase()}`;
+    card.innerHTML = `
+      <div class="player-name">${p}</div>
+      <div class="stat-row"><span class="stat-label">Average</span><span class="stat-value">${avg ? avg.toFixed(1) : '—'}</span></div>
+      <div class="stat-row"><span class="stat-label">Handicap</span><span class="stat-value">${hcap !== null ? hcap : '—'}</span></div>
+      <div class="stat-row"><span class="stat-label">High Game</span><span class="stat-value">${highGame || '—'}</span></div>
+      <div class="stat-row"><span class="stat-label">High Series</span><span class="stat-value">${highSeries || '—'}</span></div>
+      <div class="stat-row"><span class="stat-label">Games Bowled</span><span class="stat-value">${totalGames}</span></div>
+    `;
+    grid.appendChild(card);
+  });
+
+  // Leaderboard
+  const lb = document.getElementById('leaderboard');
+  // Remove old data rows
+  while (lb.children.length > 1) lb.removeChild(lb.lastChild);
+
+  const ranked = [...PLAYERS].map(p => {
+    const avg = lastWeek ? calcAverage(p, lastWeek) : 0;
+    const hcap = calcHandicap(avg);
+    let highGame = 0, highSeries = 0, totalGames = 0;
+    weeks.forEach(w => {
+      const gs = scores[w]?.games?.[p] || [];
+      gs.forEach(g => { if (g > highGame) highGame = g; totalGames++; });
+      const s = calcSeries(gs);
+      if (s > highSeries) highSeries = s;
+    });
+    return { p, avg, hcap, highGame, highSeries, totalGames };
+  }).sort((a,b) => (b.avg||0) - (a.avg||0));
+
+  ranked.forEach((r, i) => {
+    const row = document.createElement('div');
+    row.className = `lb-row ${r.p.toLowerCase()}`;
+    row.innerHTML = `
+      <div class="lb-rank ${i===0?'top':''}">${i+1}</div>
+      <div class="lb-name">${r.p}</div>
+      <div class="lb-val">${r.avg ? r.avg.toFixed(1) : '—'}</div>
+      <div class="lb-val">${r.hcap !== null ? r.hcap : '—'}</div>
+      <div class="lb-val lb-col-hide">${r.highGame || '—'}</div>
+      <div class="lb-val lb-col-hide">${r.highSeries || '—'}</div>
+      <div class="lb-val">${r.totalGames}</div>
+    `;
+    lb.appendChild(row);
+  });
+
+  if (!weeks.length) {
+    const empty = document.createElement('div');
+    empty.className = 'empty-state';
+    empty.innerHTML = '<div class="big">🎳</div>No scores entered yet.<br>Head to <b>Enter Scores</b> to add Week 1!';
+    lb.appendChild(empty);
+  }
+}
+
+// ── HISTORY ──
+function renderHistory() {
+  const body = document.getElementById('history-body');
+  body.innerHTML = '';
+  const weeks = getWeeksList();
+  if (!weeks.length) {
+    body.innerHTML = `<tr><td colspan="9" class="empty-state"><div class="big">🎳</div>No history yet.</td></tr>`;
+    return;
+  }
+  weeks.forEach(w => {
+    const entry = scores[w];
+    PLAYERS.forEach(p => {
+      const gs = entry.games[p] || [0,0,0];
+      const series = calcSeries(gs);
+      const nightAvg = calcNightAvg(gs);
+      const highGame = Math.max(...gs);
+      const tr = document.createElement('tr');
+      tr.className = p.toLowerCase();
+      tr.innerHTML = `
+        <td class="week-cell">WK ${w}</td>
+        <td class="week-cell">${entry.date || '—'}</td>
+        <td class="name-cell">${p}</td>
+        <td class="${gs[0]===highGame&&gs[0]>0?'high':''}">${gs[0]||'—'}</td>
+        <td class="${gs[1]===highGame&&gs[1]>0?'high':''}">${gs[1]||'—'}</td>
+        <td class="${gs[2]===highGame&&gs[2]>0?'high':''}">${gs[2]||'—'}</td>
+        <td>${series||'—'}</td>
+        <td>${nightAvg}</td>
+        <td>
+          <button class="edit-btn" onclick="editWeek(${w})" title="Edit">✏️</button>
+          <button class="delete-btn" onclick="deleteWeek(${w})" title="Delete week">🗑</button>
+        </td>
+      `;
+      body.appendChild(tr);
+    });
+  });
+}
+
+function editWeek(w) {
+  weekSel.value = w;
+  loadEntryForm();
+  if (scores[w]?.date) document.getElementById('week-date').value = scores[w].date;
+  showTab('enter');
+}
+
+function deleteWeek(w) {
+  if (confirm(`Delete all scores for Week ${w}?`)) {
+    delete scores[w];
+    save();
+    renderAll();
+  }
+}
+
+// ── TRENDS (SVG line charts) ──
+function renderTrends() {
+  const weeks = getWeeksList();
+
+  // Rolling averages
+  const avgData = {};
+  const hcapData = {};
+  const highData = {};
+  PLAYERS.forEach(p => {
+    avgData[p] = [];
+    hcapData[p] = [];
+    highData[p] = [];
+    weeks.forEach(w => {
+      const avg = calcAverage(p, w);
+      avgData[p].push({ w, v: avg });
+      hcapData[p].push({ w, v: calcHandicap(avg) });
+      const gs = scores[w]?.games?.[p] || [0,0,0];
+      highData[p].push({ w, v: Math.max(...gs) });
+    });
+  });
+
+  drawChart('chart-avg', 'legend-avg', avgData, weeks, 80, 220);
+  drawChart('chart-hcap', 'legend-hcap', hcapData, weeks, 0, 100);
+  drawChart('chart-high', 'legend-high', highData, weeks, 80, 300);
+}
+
+function drawChart(svgId, legendId, data, weeks, yMin, yMax) {
+  const svg = document.getElementById(svgId);
+  svg.innerHTML = '';
+  const legend = document.getElementById(legendId);
+  legend.innerHTML = '';
+
+  if (!weeks.length) {
+    svg.innerHTML = `<text x="450" y="110" text-anchor="middle" fill="#555" font-family="DM Mono" font-size="14">No data yet</text>`;
+    return;
+  }
+
+  const W = 900, H = 200;
+  const padL = 40, padR = 20, padT = 10, padB = 20;
+  const chartW = W - padL - padR;
+  const chartH = H - padT - padB;
+
+  // Grid lines
+  const steps = 4;
+  for (let i = 0; i <= steps; i++) {
+    const y = padT + (chartH / steps) * i;
+    const val = Math.round(yMax - (yMax - yMin) * (i / steps));
+    const line = document.createElementNS('http://www.w3.org/2000/svg','line');
+    line.setAttribute('x1', padL); line.setAttribute('x2', W - padR);
+    line.setAttribute('y1', y); line.setAttribute('y2', y);
+    line.setAttribute('stroke', '#2a2926'); line.setAttribute('stroke-width','1');
+    svg.appendChild(line);
+    const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', padL - 4); label.setAttribute('y', y + 4);
+    label.setAttribute('text-anchor','end'); label.setAttribute('fill','#555');
+    label.setAttribute('font-family','DM Mono'); label.setAttribute('font-size','10');
+    label.textContent = val;
+    svg.appendChild(label);
+  }
+
+  const xScale = (w) => {
+    if (weeks.length === 1) return padL + chartW / 2;
+    const idx = weeks.indexOf(w);
+    return padL + (idx / (weeks.length - 1)) * chartW;
+  };
+  const yScale = (v) => {
+    if (v === null) return null;
+    return padT + chartH - ((v - yMin) / (yMax - yMin)) * chartH;
+  };
+
+  PLAYERS.forEach(p => {
+    const pts = data[p].filter(d => d.v !== null);
+    if (!pts.length) return;
+
+    // Line
+    let d = '';
+    pts.forEach((pt, i) => {
+      const x = xScale(pt.w);
+      const y = yScale(pt.v);
+      if (y === null) return;
+      d += (i === 0 ? `M` : `L`) + `${x.toFixed(1)},${y.toFixed(1)} `;
+    });
+    const path = document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d', d.trim());
+    path.setAttribute('stroke', COLORS[p]);
+    path.setAttribute('stroke-width', '2');
+    path.setAttribute('fill', 'none');
+    path.setAttribute('stroke-linejoin', 'round');
+    path.setAttribute('stroke-linecap', 'round');
+    svg.appendChild(path);
+
+    // Dots
+    pts.forEach(pt => {
+      const x = xScale(pt.w);
+      const y = yScale(pt.v);
+      if (y === null) return;
+      const circle = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      circle.setAttribute('cx', x); circle.setAttribute('cy', y); circle.setAttribute('r','3');
+      circle.setAttribute('fill', COLORS[p]);
+      // Tooltip title
+      circle.setAttribute('title', `${p} Wk${pt.w}: ${pt.v?.toFixed ? pt.v.toFixed(1) : pt.v}`);
+      svg.appendChild(circle);
+    });
+
+    // Legend
+    const item = document.createElement('div');
+    item.className = 'legend-item';
+    item.innerHTML = `<div class="legend-dot" style="background:${COLORS[p]}"></div>${p}`;
+    legend.appendChild(item);
+  });
+
+  // X axis labels (week numbers)
+  weeks.forEach(w => {
+    const x = xScale(w);
+    const label = document.createElementNS('http://www.w3.org/2000/svg','text');
+    label.setAttribute('x', x); label.setAttribute('y', H - 4);
+    label.setAttribute('text-anchor','middle'); label.setAttribute('fill','#444');
+    label.setAttribute('font-family','DM Mono'); label.setAttribute('font-size','9');
+    label.textContent = `W${w}`;
+    svg.appendChild(label);
+  });
+}
+
+// ── TAB SWITCHING ──
+function showTab(id) {
+  document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById(`tab-${id}`).classList.add('active');
+  const tabs = ['dashboard','enter','history','trends'];
+  document.querySelectorAll('nav button')[tabs.indexOf(id)].classList.add('active');
+  if (id === 'trends') renderTrends();
+}
+
+// ── INITIAL RENDER ──
+renderAll();
+</script>
+</body>
+</html>
